@@ -5,7 +5,7 @@
 TJJupiterVM-demo-android is a minimal Android sample app for integrating **TJLabs Jupiter VM SDK** with Kotlin.
 
 <!-- JUPITER_VM_SDK_VERSION_START -->
-Jupiter VM SDK (JitPack): com.github.tjlabs:TJJupiterVM-sdk-android 1.0.24
+Jupiter VM SDK (JitPack): com.github.tjlabs:TJJupiterVM-sdk-android 1.0.27
 <!-- JUPITER_VM_SDK_VERSION_END -->
 
 The app demonstrates the VM SDK lifecycle step by step:
