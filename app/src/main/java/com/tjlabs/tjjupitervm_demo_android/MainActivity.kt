@@ -157,7 +157,8 @@ class MainActivity : AppCompatActivity() {
                         }
                         if (preset.savedMatchingIds.isNotEmpty()) {
                             vmnaviView.setSavedParkingLocations(
-                                mapOf(preset.levelId to preset.savedMatchingIds)
+                                // VM 1.0.27 (5차 브릿지): 저장 주차 위치 = ParkingLocationInfo(id, name) — name 은 차량 번호 (없으면 "")
+                                mapOf(preset.levelId to preset.savedMatchingIds.map { TJJupiterVMModel.ParkingLocationInfo(it) })
                             )
                         }
                     } else {
@@ -209,7 +210,7 @@ class MainActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            vmnaviView.updateSavedParkingLocations(mapOf(levelId to listOf(parkingId)))
+            vmnaviView.updateSavedParkingLocations(mapOf(levelId to listOf(TJJupiterVMModel.ParkingLocationInfo(parkingId))))
 
             Toast.makeText(this, "주차 위치 저장 요청: $parkingId", Toast.LENGTH_SHORT).show()
             hideParkingSheet()
