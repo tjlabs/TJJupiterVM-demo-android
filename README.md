@@ -18,6 +18,7 @@ The app demonstrates the VM SDK lifecycle step by step:
 - Service start (`startService`)
 - Service stop (`stopService`)
 - Parking location APIs (`setSavedParkingLocations`, `updateSavedParkingLocations`, `setParkingLocationStates`, `updateParkingLocationStates`)
+- VM 1.0.27 APIs: parking location name (`ParkingLocationInfo`), parking focus (`focusParkingLocation`), My Location tap callback (`isMyLocationTapped`)
 
 ## Features
 
@@ -250,8 +251,11 @@ Behavior in this demo:
 Saved parking example:
 
 ```kotlin
+// VM 1.0.27+: each saved location is ParkingLocationInfo(id, name)
+//   id   = parking location matchingId
+//   name = display name on the map marker / drawer (e.g. vehicle plate number), "" if none
 vmnaviView.setSavedParkingLocations(
-    mapOf(PARKING_LEVEL_ID to initParkingLocationIds)
+    mapOf(PARKING_LEVEL_ID to initParkingLocationIds.map { TJJupiterVMModel.ParkingLocationInfo(it) })
 )
 ```
 
@@ -284,7 +288,7 @@ Save selected parking location:
 
 ```kotlin
 vmnaviView.updateSavedParkingLocations(
-    mapOf(PARKING_LEVEL_ID to listOf(parkingId))
+    mapOf(PARKING_LEVEL_ID to listOf(TJJupiterVMModel.ParkingLocationInfo(parkingId, "12가3456")))
 )
 ```
 
@@ -295,6 +299,36 @@ override fun isParkingLocationTapped(levelId: String, parkingLocationId: String)
     // handle tap
 }
 ```
+
+### 10. APIs added in VM 1.0.27
+
+> **Breaking change** — `setSavedParkingLocations` / `updateSavedParkingLocations` now take
+> `Map<String, List<TJJupiterVMModel.ParkingLocationInfo>>` instead of `Map<String, List<String>>`.
+> Existing calls fail to compile. Wrap each id: `ids.map { TJJupiterVMModel.ParkingLocationInfo(it) }`.
+
+| API | Type | Description |
+|---|---|---|
+| `TJJupiterVMModel.ParkingLocationInfo(id: String, name: String = "")` | Model | Saved parking location. `id` = matchingId, `name` = label shown on the map (e.g. vehicle plate number) |
+| `TJJupiterVMView.focusParkingLocation(levelId: String, parkingLocationId: String)` | Method (app → map) | Moves the map focus to the parking location. `levelId` = level_match (e.g. `"1"`), `parkingLocationId` = matchingId. Unknown level / id is ignored with a warning log |
+| `TJJupiterVMViewDelegate.isMyLocationTapped()` | Callback (map → app) | Called when the user taps the **My Location** button in the VM map. The SDK also re-sends the latest position so the map moves to it. Default implementation is empty — override only if needed |
+
+Focus a parking location (e.g. after the user picks a vehicle in your app):
+
+```kotlin
+vmnaviView.focusParkingLocation(levelId = "1", parkingLocationId = parkingId)
+```
+
+My Location tap handling (in delegate):
+
+```kotlin
+override fun isMyLocationTapped() {
+    // e.g. log or update app UI
+}
+```
+
+Compatibility:
+- The VM web map shows the My Location button and parking names only with VM SDK 1.0.27+ (the SDK reports bridge version `5.0` in its `ready` response).
+- Apps on VM SDK 1.0.26 or earlier keep the previous map UI (no My Location button, saved parking label "Parking") with the same web address.
 
 ## License
 
