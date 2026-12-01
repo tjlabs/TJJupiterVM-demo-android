@@ -255,7 +255,21 @@ Saved parking example:
 //   id   = parking location matchingId
 //   name = display name on the map marker / drawer (e.g. vehicle plate number), "" if none
 vmnaviView.setSavedParkingLocations(
-    mapOf(PARKING_LEVEL_ID to initParkingLocationIds.map { TJJupiterVMModel.ParkingLocationInfo(it) })
+    mapOf(
+        // level_match (e.g. "1") -> saved parking locations with vehicle plate numbers
+        "1" to listOf(
+            TJJupiterVMModel.ParkingLocationInfo(id = "A-101", name = "12가3456"),
+            TJJupiterVMModel.ParkingLocationInfo(id = "A-102", name = "34나5678")
+        ),
+        "2" to listOf(
+            TJJupiterVMModel.ParkingLocationInfo(id = "B-201", name = "56다7890")
+        )
+    )
+)
+
+// Without a plate number (name omitted -> "")
+vmnaviView.setSavedParkingLocations(
+    mapOf("1" to initParkingLocationIds.map { TJJupiterVMModel.ParkingLocationInfo(it) })
 )
 ```
 
@@ -288,7 +302,7 @@ Save selected parking location:
 
 ```kotlin
 vmnaviView.updateSavedParkingLocations(
-    mapOf(PARKING_LEVEL_ID to listOf(TJJupiterVMModel.ParkingLocationInfo(parkingId, "12가3456")))
+    mapOf("1" to listOf(TJJupiterVMModel.ParkingLocationInfo(id = parkingId, name = "12가3456")))
 )
 ```
 
