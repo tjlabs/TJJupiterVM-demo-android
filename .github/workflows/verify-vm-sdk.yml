@@ -28,6 +28,11 @@ on:
           - KOREA
           - SAUDI
           - ALL
+      readme_b64:
+        description: "(optional) base64 of demo README update notes (SDK PR body demo-readme section)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -248,6 +253,54 @@ jobs:
           git add gradle.properties README.md
           git commit -m "chore: bump VM SDK version to ${VERSION}" || echo "no changes"
           git push -u origin "${BRANCH}"
+
+  readme-notes:
+    # 사용자 2026-12-01: SDK 배포 때 데모 README 도 업데이트 사항에 맞게 수정.
+    # SDK 레포 release-on-merge 가 머지된 PR 본문 <!-- demo-readme:start/end --> 구간을 client_payload.readme_b64 로 넘김 →
+    # README 'SDK Updates' 구간에 버전별로 넣어 main · release/<버전> (있으면) 에 커밋. 안내가 없으면 건너뜀.
+    # 스크립트는 main 것을 임시 폴더로 복사해 씀 (예전 release 브랜치에는 스크립트가 없을 수 있음).
+    needs: [resolve-inputs, verify, bump]
+    if: ${{ always() && needs.verify.result == 'success' && needs.bump.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Apply README notes (main · release/<version>)
+        shell: bash
+        env:
+          VERSION: ${{ needs.resolve-inputs.outputs.version }}
+          README_B64: ${{ github.event.client_payload.readme_b64 || inputs.readme_b64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${README_B64}" ]; then
+            echo "demo-readme 안내 없음 (SDK PR 본문 demo-readme 구간) — 건너뜀"
+            exit 0
+          fi
+          echo "${README_B64}" | base64 -d > "${RUNNER_TEMP}/notes.md"
+          cp .github/scripts/apply_readme_notes.py "${RUNNER_TEMP}/apply_readme_notes.py"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for BR in main "release/${VERSION}"; do
+            if ! git ls-remote --exit-code origin "refs/heads/${BR}" >/dev/null 2>&1; then
+              echo "${BR} 없음 — 건너뜀"
+              continue
+            fi
+            git fetch -q origin "${BR}"
+            git checkout -q -B "${BR}" "origin/${BR}"
+            set +e
+            python3 "${RUNNER_TEMP}/apply_readme_notes.py" README.md "${VERSION}" "${RUNNER_TEMP}/notes.md"
+            rc=$?
+            set -e
+            if [ "${rc}" -eq 3 ]; then continue; fi
+            if [ "${rc}" -ne 0 ]; then exit "${rc}"; fi
+            git add README.md
+            git commit -m "docs(readme): SDK ${VERSION} 업데이트 안내"
+            git push origin "${BR}"
+            echo "### README ${BR} ← ${VERSION} 업데이트 안내" >> "${GITHUB_STEP_SUMMARY}"
+          done
 
   notify:
     needs: [resolve-inputs, verify, bump]
