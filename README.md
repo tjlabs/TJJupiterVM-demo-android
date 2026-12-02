@@ -51,6 +51,42 @@ Runtime permission check in this demo requires:
 - Location (`FINE`)
 - Bluetooth scan on Android 12+
 
+## Device Requirements
+
+The SDK checks the device sensors when the service starts. If any **required** sensor is missing, `startService(...)` fails with `JupiterErrorCode.GENERATOR_PRECHECK_FAIL` (`13`) and the report message lists the missing sensors, e.g.
+
+```
+UVD_PRECHECK_FAIL: Some sensors are missing: Gyroscope [Pressure sensor is NOT available.]
+```
+
+| Required sensor | Android sensor type |
+|---|---|
+| Accelerometer | `TYPE_ACCELEROMETER` |
+| Gyroscope | `TYPE_GYROSCOPE` |
+| Magnetometer | `TYPE_MAGNETIC_FIELD` |
+| Uncalibrated magnetometer | `TYPE_MAGNETIC_FIELD_UNCALIBRATED` |
+| Rotation vector | `TYPE_ROTATION_VECTOR` |
+| Game rotation vector | `TYPE_GAME_ROTATION_VECTOR` |
+
+The pressure sensor (`TYPE_PRESSURE`) is optional; its status is only reported.
+
+Some entry-level phones ship without a gyroscope or magnetometer, and LTE and 5G variants of the same series can differ, so check the **model number** (`android.os.Build.MODEL`). To check a device:
+
+```bash
+adb shell dumpsys sensorservice
+```
+
+### Known unsupported devices
+
+Devices on which the SDK failed to start with `GENERATOR_PRECHECK_FAIL` (confirmed from error logs):
+
+| Model | Model number (`Build.MODEL`) | Missing sensor | Error message |
+|---|---|---|---|
+| Samsung Galaxy A15 (LTE) | SM-A155F | Gyroscope | `UVD_PRECHECK_FAIL: Some sensors are missing: Gyroscope [Pressure sensor is NOT available.]` |
+| Xiaomi Redmi A3 | 23129RN51X | Gyroscope | `UVD_PRECHECK_FAIL: Some sensors are missing: Gyroscope [Pressure sensor is NOT available.]` |
+
+These devices have no hardware gyroscope, so this cannot be resolved by app or SDK settings. Other variants of the same series may differ (e.g. Galaxy A15 5G, SM-A156x, includes a gyroscope).
+
 ## Setup
 
 ### 1. Add repositories
